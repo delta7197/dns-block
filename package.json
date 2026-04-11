@@ -1,0 +1,18 @@
+{
+  "name": "dns-block",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "build": "ts-node script.ts",
+    "setup": "cmd /c .\\install-singbox.bat"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "@types/node": "^25.5.2",
+    "ts-node": "^10.9.2",
+    "typescript": "^6.0.2"
+  }
+}
