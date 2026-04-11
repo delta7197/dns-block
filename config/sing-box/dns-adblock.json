@@ -1,0 +1,83 @@
+{
+  "log": {
+    "level": "info",
+    "timestamp": true
+  },
+  "dns": {
+    "servers": [
+      { "tag": "proxy", "address": "tls://1.1.1.1" },
+      { "tag": "local", "address": "https://1.0.0.1/dns-query" },
+      { "tag": "fakeip", "address": "fakeip" }
+    ],
+    "rules": [
+      { "query_type": ["A", "AAAA"], "server": "fakeip" },
+      { "domain_suffix": [".lan", ".local"], "server": "local" },
+      {
+        "domain_keyword": [
+          "msftncsi", "msftconnecttest",
+          "localhost.ptlogin2.qq.com",
+          "localhost.sec.qq.com",
+          "localhost.work.weixin.qq.com"
+        ],
+        "server": "local"
+      }
+    ],
+    "final": "local",
+    "independent_cache": true,
+    "strategy": "prefer_ipv4",
+    "fakeip": {
+      "enabled": true,
+      "inet4_range": "198.18.0.0/16",
+      "inet6_range": "fc00::/18"
+    }
+  },
+  "inbounds": [
+    {
+      "type": "tun",
+      "tag": "tun-in",
+      "address": [
+        "172.19.0.1/30",
+        "fdfe:dcba:9876::1/126"
+      ],
+      "mtu": 1500,
+      "gso": true,
+      "sniff": true,
+      "sniff_override_destination": true,
+      "platform": {
+        "http_proxy": { "enabled": false }
+      }
+    }
+  ],
+  "outbounds": [
+    { "type": "direct", "tag": "DIRECT" },
+    { "type": "block", "tag": "REJECT" }
+  ],
+  "route": {
+    "auto_detect_interface": true,
+    "rule_set": [
+      {
+        "type": "remote",
+        "tag": "adblock-hagezi",
+        "format": "binary",
+        "url": "https://cdn.jsdelivr.net/gh/delta7197/dns-block@refs/heads/master/srs/hagezi/adblock-hagezi.srs",
+        "download_detour": "DIRECT",
+        "update_interval": "24h"
+      }
+    ],
+    "rules": [
+      { "protocol": "dns", "action": "hijack-dns" },
+      {
+        "rule_set": ["adblock-hagezi"],
+        "action": "reject"
+      },
+      { "ip_is_private": true, "outbound": "DIRECT" }
+    ]
+  },
+  "experimental": {
+    "cache_file": {
+      "enabled": true,
+      "store_rdrc": true,
+      "store_fakeip": true
+    }
+  }
+}
