@@ -59,7 +59,7 @@
         "type": "remote",
         "tag": "adblock-hagezi",
         "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/delta7197/dns-block@refs/heads/master/srs/hagezi/adblock-hagezi.srs",
+        "url": "https://cdn.jsdelivr.net/gh/delta7197/dns-block@master/srs/hagezi/adblock-hagezi.srs",
         "download_detour": "DIRECT",
         "update_interval": "24h"
       }
