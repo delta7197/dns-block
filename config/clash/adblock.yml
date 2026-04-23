@@ -45,7 +45,7 @@ rule-providers:
   ads:
     type: http
     behavior: domain
-    url: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/pro.plus-onlydomains.txt
+    url: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/pro-onlydomains.txt
     format: text
     size-limit: 0
     interval: 86400
