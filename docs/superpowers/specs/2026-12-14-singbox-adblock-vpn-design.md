@@ -1,0 +1,209 @@
+# Thiết kế: cấu hình sing-box adblock + VPN
+
+- Ngày: 2026-12-14
+- Trạng thái: chờ duyệt
+- Phạm vi: repo `delta7197/dns-block`
+
+## 1. Mục đích
+
+Repo đang có hai cấu hình song song:
+
+- `config/clash/adblock-vpn.yml` — Clash/Mihomo: DNS fake-ip, proxy-provider `free-vpn`, 15 rule-provider chặn quảng cáo, `MATCH,VPN`.
+- `config/sing-box/dns-adblock.json` — sing-box: chỉ chặn quảng cáo, không VPN.
+
+Mục tiêu là có một cấu hình sing-box tương đương `adblock-vpn.yml`: chặn đúng bộ list đó, DNS fake-ip, và toàn bộ lưu lượng còn lại đi qua VPN — chạy độc lập bằng sing-box trên Windows, đồng thời sửa cấu hình sing-box cũ đang không còn hợp lệ.
+
+## 2. Hiện trạng đã kiểm chứng
+
+Máy đang dùng **sing-box 1.13.7** (winget có 1.14.9).
+
+- `sing-box check -c config/sing-box/dns-adblock.json` **thất bại** vì hai lỗi độc lập:
+  1. `legacy DNS fakeip options is deprecated in sing-box 1.12.0 and will be removed in sing-box 1.14.0`
+  2. `legacy inbound fields are deprecated in sing-box 1.11.0 and removed in sing-box 1.13.0` (trường `sniff` / `sniff_override_destination` trên TUN inbound).
+- sing-box **không có** proxy-provider/subscription native (đã kiểm tra docs cấu hình và release notes tới 1.15.0-beta.1). Không thể chuyển nguyên `proxy-providers` sang.
+- Nguồn subscription `Au1rxx/free-vpn-subscriptions` có sẵn `output/singbox.json`: 1710 outbound (vless/vmess/hysteria2/ss/trojan/tuic + 2 group) và 293 endpoint WireGuard. File này **pass `sing-box check` 1.13.7**.
+- `sing-box rule-set convert` (1.13.7) chỉ nhận `--type adguard`. Dòng domain trần, dòng hosts `0.0.0.0 domain`, và `||domain^` cho ra cùng một rule-set, nên gộp được list thuần domain của neodevhost/bigdargon vào cùng file.
+- `geosite-category-ads-all.srs` có sẵn tại `SagerNet/sing-geosite` (nhánh `rule-set`), dùng được làm rule-set remote.
+- Toàn bộ 15 rule-provider trong `adblock-vpn.yml` đều `REJECT`, nên gộp thành một `.srs` không đổi hành vi.
+
+## 3. Mục tiêu
+
+1. `config/sing-box/adblock-vpn.json` hợp lệ với `sing-box check` 1.13.7 và chạy được: TUN, DNS fake-ip, chặn 15 list + `category-ads-all`, mặc định route qua VPN.
+2. Script build tái tạo được file trên từ template + subscription, không cần sửa tay.
+3. `config/sing-box/dns-adblock.json` được migrate sang DNS format mới và bỏ các trường inbound legacy — không còn lỗi.
+4. `srs/` chứa đủ bộ list như bản Clash (thêm `gambling`, `social`, `neo`, `bigdargon`).
+
+## 4. Không làm (non-goals)
+
+- Không viết converter Clash → sing-box (nguồn đã có định dạng sing-box native).
+- Không tự động cập nhật định kỳ (không GitHub Actions/cron). Cấu hình sinh ra là ảnh chụp tại thời điểm build; muốn cập nhật node thì chạy lại script.
+- Không mở DNS server cho LAN (sing-box không có DNS inbound); chỉ dùng TUN.
+- Không tách `.srs` theo từng list (mọi list đều REJECT).
+- Không sửa `config/clash/adblock-vpn.yml`.
+
+## 5. Ràng buộc
+
+- Target sing-box 1.13.7; tránh các trường đã deprecated để không vỡ khi lên 1.14 (`dns.fakeip` legacy, `independent_cache`, `sniff` trên inbound). `download_detour` cho rule-set vẫn dùng được ở 1.13 nhưng sẽ bị bỏ ở 1.16 — ghi chú lại, chưa đổi.
+- Không thêm dependency npm mới; script dùng `fetch` và `fs` có sẵn.
+- Config sinh ra được commit vào repo (người dùng chọn phương án A), kích thước ~1 MB / ~37k dòng.
+- `sing-box check` phải pass trước khi ghi file cuối.
+
+## 6. Phương án đã cân nhắc
+
+| | Cách làm | Đánh đổi |
+|---|---|---|
+| **A (chọn)** | Script tải `singbox.json`, ghép với template tĩnh, xuất một file `adblock-vpn.json` hoàn chỉnh và commit | Một file tải về là chạy được; đổi lại config là ảnh chụp, phải chạy lại script khi muốn cập nhật node; file ~1 MB trong git |
+| B | Sing-box chỉ làm DNS/adblock, VPN để Clash | Đơn giản nhưng không thay thế được `adblock-vpn.yml` |
+| C | Tách `outbounds.json` sinh ra lúc build, không commit, chạy `sing-box run -c base.json -c outbounds.json` | Repo sạch, nhưng GUI client không ghép nhiều file; người dùng phải tự build |
+
+Chọn **A** vì cần một file duy nhất dùng được ngay, và nguồn đã có sẵn định dạng sing-box nên không phải viết converter.
+
+## 7. Thiết kế chi tiết
+
+### 7.1 File thay đổi
+
+| File | Việc |
+|---|---|
+| `config/sing-box/adblock-vpn.template.json` | Mới. Phần tĩnh: `log`, `dns`, `inbounds`, `route`, `experimental`; `endpoints: []`, `outbounds: []` là chỗ script điền vào. |
+| `config/sing-box/adblock-vpn.json` | Mới, sinh ra bởi script, commit. |
+| `build-singbox.ts` | Mới. Tải subscription, ghép template, validate, ghi output. |
+| `script.ts` | Sửa: thêm 4 nguồn list; đổi output sang `srs/adblock.srs`, file trung gian `adblock.txt`. |
+| `config/sing-box/dns-adblock.json` | Sửa: DNS format mới, bỏ `sniff`/`sniff_override_destination` khỏi TUN, dùng URL srs mới, giữ `final: DIRECT`. |
+| `package.json` | Thêm `build:singbox`, `build:all`. Giữ `build` = build srs. |
+| `srs/adblock.srs` | Sinh ra, thay cho `srs/hagezi/adblock-hagezi.srs` (xóa file cũ và thư mục rỗng). |
+
+### 7.2 DNS (format mới, bắt buộc cho 1.13+)
+
+```json
+"dns": {
+  "servers": [
+    { "type": "local", "tag": "dns-local" },
+    { "type": "https", "tag": "dns-direct", "server": "1.1.1.1", "detour": "DIRECT" },
+    { "type": "https", "tag": "dns-proxy", "server": "1.1.1.1", "detour": "VPN" },
+    { "type": "fakeip", "tag": "dns-fakeip", "inet4_range": "198.18.0.0/16", "inet6_range": "fc00::/18" }
+  ],
+  "rules": [
+    { "domain_suffix": [".lan", ".local", "msftncsi.com", "msftconnecttest.com",
+        "localhost.ptlogin2.qq.com", "localhost.sec.qq.com", "localhost.work.weixin.qq.com"],
+      "server": "dns-local" },
+    { "domain_regex": ["^time\\..*\\.com$", "^ntp\\..*\\.com$"], "server": "dns-local" },
+    { "query_type": ["A", "AAAA"], "server": "dns-fakeip" }
+  ],
+  "final": "dns-proxy",
+  "strategy": "prefer_ipv4"
+}
+```
+
+- `dns-local` thay cho `fake-ip-filter` của Clash: các domain này trả IP thật.
+- `dns-direct` (detour DIRECT) là resolver bootstrap cho domain của node VPN và cho `route.default_domain_resolver`, tương ứng `proxy-server-nameserver`.
+- `dns-proxy` đi qua `VPN`, tương ứng `nameserver` + `respect-rules: true`.
+- FakeIP range giữ như cấu hình cũ (`198.18.0.0/16`, `fc00::/18`). Bỏ `dns.fakeip` legacy và `independent_cache`.
+
+### 7.3 Inbound TUN
+
+```json
+{
+  "type": "tun", "tag": "tun-in",
+  "address": ["172.19.0.1/30", "fdfe:dcba:9876::1/126"],
+  "mtu": 1500,
+  "auto_route": true,
+  "platform": { "http_proxy": { "enabled": false } }
+}
+```
+
+- Bỏ `sniff`/`sniff_override_destination` (đã bị xóa ở 1.13); thay bằng rule `action: "sniff"` trong `route.rules`.
+- Thêm `auto_route: true` — cấu hình cũ thiếu, nên TUN không bắt được traffic. Không bật `strict_route` để tránh lỗi VirtualBox.
+
+### 7.4 Route
+
+```json
+"route": {
+  "auto_detect_interface": true,
+  "default_domain_resolver": "dns-direct",
+  "rule_set": [
+    { "type": "remote", "tag": "adblock", "format": "binary",
+      "url": "https://cdn.jsdelivr.net/gh/delta7197/dns-block@master/srs/adblock.srs",
+      "download_detour": "DIRECT", "update_interval": "24h" },
+    { "type": "remote", "tag": "geosite-ads", "format": "binary",
+      "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ads-all.srs",
+      "download_detour": "DIRECT", "update_interval": "24h" }
+  ],
+  "rules": [
+    { "action": "sniff" },
+    { "protocol": "dns", "action": "hijack-dns" },
+    { "rule_set": ["adblock", "geosite-ads"], "action": "reject" },
+    { "ip_is_private": true, "action": "route", "outbound": "DIRECT" }
+  ],
+  "final": "VPN"
+}
+```
+
+- `geosite-ads` thay `GEOSITE,category-ads-all`.
+- `adblock` là file gộp 14 list (xem 7.6).
+- `final: VPN` thay `MATCH,VPN`.
+
+### 7.5 Experimental
+
+```json
+"experimental": {
+  "cache_file": { "enabled": true, "store_rdrc": true, "store_fakeip": true },
+  "clash_api": { "external_controller": "127.0.0.1:9090" }
+}
+```
+
+- Giữ `cache_file` như cấu hình cũ.
+- Thêm `clash_api` vì selector chỉ đổi được qua Clash API; chỉ bind localhost, không secret.
+
+### 7.6 Build `.srs`
+
+`script.ts` giữ nguyên luồng tải → gộp → dedupe → `sing-box rule-set convert --type adguard`. Thêm vào `AdblockFilterList`:
+
+- `https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/gambling.txt`
+- `https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/social.txt`
+- `https://raw.githubusercontent.com/neodevpro/neodevhost/master/domain`
+- `https://raw.githubusercontent.com/bigdargon/hostsVN/master/option/domain.txt`
+
+Giữ `anti.piracy` và `nsfw` ở dạng comment (bản Clash cũng không bật). Output: `srs/adblock.srs`; file trung gian `adblock.txt` (đang bị `.gitignore` che bởi `*.txt`).
+
+### 7.7 Ghép subscription (`build-singbox.ts`)
+
+1. Tải `https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/singbox.json`.
+2. Tách `proxies` = outbound không phải `selector`/`urltest`; giữ `endpoints` nguyên vẹn.
+3. Đổi tên group: urltest `auto` → `VPN Auto`; selector `select` → `VPN`.
+4. Dựng lại group:
+   - `VPN Auto` (urltest): toàn bộ tag proxy + endpoint, `url: https://www.gstatic.com/generate_204`, `interval: 5m`, `tolerance: 100`.
+   - `VPN` (selector): `["VPN Auto", "DIRECT", ...toàn bộ proxy + endpoint]`, `default: "VPN Auto"`.
+5. `outbounds` cuối = proxies + `DIRECT` + `VPN Auto` + `VPN`; `endpoints` = của subscription.
+6. Ghép vào template, ghi file tạm, chạy `sing-box check`; chỉ khi pass mới ghi `config/sing-box/adblock-vpn.json` (2-space indent).
+7. Nếu file nguồn thiếu group/proxies hoặc check fail → dừng với thông báo rõ, không ghi đè output cũ.
+
+### 7.8 `dns-adblock.json`
+
+Cùng DNS format mới, cùng rule-set `adblock` + `geosite-ads`, TUN đã sửa, nhưng `route.final: DIRECT` và không có outbound VPN/clash_api. Đây là profile "chặn quảng cáo, không VPN".
+
+## 8. Kiểm chứng
+
+```bash
+pnpm build        # sinh srs/adblock.srs, in số dòng/nguồn lỗi
+pnpm build:singbox
+sing-box check -c config/sing-box/adblock-vpn.json
+sing-box check -c config/sing-box/dns-adblock.json
+```
+
+- Kỳ vọng: cả hai `check` exit 0; `adblock-vpn.json` có 1710 outbound + 293 endpoint; group `VPN`/`VPN Auto` đúng thành viên.
+- Không tự chạy `sing-box run` vì sẽ đổi route/TUN của máy; người dùng tự chạy khi muốn.
+
+## 9. Rủi ro & lưu ý
+
+- Node free và WireGuard endpoint là dữ liệu công khai của subscription; commit vào repo không tạo thêm lộ lọt, nhưng file rất lớn và thay đổi mỗi lần build.
+- Urltest 2000 thành viên ping mỗi 5 phút — giống bản Clash provider, nhưng nặng hơn nếu chạy máy yếu.
+- Subscription đổi schema sẽ làm script fail; thông báo lỗi phải chỉ rõ bước.
+- `download_detour` sẽ bị bỏ ở sing-box 1.16; khi đó chuyển sang `http_clients`.
+- Nếu người dùng cần DNS cho thiết bị khác trong LAN, sing-box không đáp ứng được — phải giữ Clash hoặc dùng AdGuard Home.
+
+## 10. Việc để builder tự quyết
+
+- Thứ tự thành viên trong `VPN` (giữ thứ tự nguồn hay nhóm theo protocol).
+- Định dạng log lỗi của script, tên file tạm, và cách dọn file tạm.
+- Có giữ `log` trong template hay thêm cấu hình log riêng.
+- Viết README ngắn hay không (không bắt buộc).
