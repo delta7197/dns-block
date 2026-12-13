@@ -41,7 +41,7 @@
       },
       {
         "type": "remote", "tag": "geosite-ads", "format": "binary",
-        "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ads-all.srs",
+        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-category-ads-all.srs",
         "download_detour": "DIRECT", "update_interval": "24h"
       }
     ],

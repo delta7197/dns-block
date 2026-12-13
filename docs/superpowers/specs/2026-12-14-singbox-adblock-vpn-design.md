@@ -127,7 +127,7 @@ Chọn **A** vì cần một file duy nhất dùng được ngay, và nguồn đ
       "url": "https://cdn.jsdelivr.net/gh/delta7197/dns-block@master/srs/adblock.srs",
       "download_detour": "DIRECT", "update_interval": "24h" },
     { "type": "remote", "tag": "geosite-ads", "format": "binary",
-      "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ads-all.srs",
+      "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-category-ads-all.srs",
       "download_detour": "DIRECT", "update_interval": "24h" }
   ],
   "rules": [
@@ -162,8 +162,8 @@ Chọn **A** vì cần một file duy nhất dùng được ngay, và nguồn đ
 
 - đổi `adblock/pro.plus.txt` (Pro++) → `adblock/pro.txt` (Pro);
 - thêm `adblock/gambling.txt`, `adblock/social.txt`;
-- thêm `https://raw.githubusercontent.com/neodevpro/neodevhost/master/domain`;
-- thêm `https://raw.githubusercontent.com/bigdargon/hostsVN/master/option/domain.txt`.
+- thêm `https://cdn.jsdelivr.net/gh/neodevpro/neodevhost@master/domain`;
+- thêm `https://cdn.jsdelivr.net/gh/bigdargon/hostsVN@master/option/domain.txt`.
 
 Giữ `anti.piracy` và `nsfw` ở dạng comment (bản Clash cũng không bật).
 
@@ -173,7 +173,7 @@ Trước khi convert, chuẩn hóa dòng domain trần (neo, bigdargon) thành `
 
 ### 7.7 Ghép subscription (`build-singbox.ts`)
 
-1. Tải `https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/singbox.json`.
+1. Tải `https://cdn.jsdelivr.net/gh/Au1rxx/free-vpn-subscriptions@main/output/singbox.json`.
 2. Tách `proxies` = outbound có `type` không thuộc `selector`/`urltest`/`direct`/`block`; bỏ outbound `direct` của subscription và tự thêm `DIRECT` của mình; giữ `endpoints` nguyên vẹn.
 3. Đổi tên group: urltest `auto` → `VPN Auto`; selector `select` → `VPN`.
 4. Dựng lại group:
@@ -201,7 +201,7 @@ sing-box check -c config/sing-box/dns-adblock.json
 
 ## 9. Rủi ro & lưu ý
 
-- `.srs` gộp ~13.6 MB. jsDelivr giới hạn 20 MB/file nên vẫn chạy, nhưng phải push `srs/adblock.srs` lên `master` thì config mới thấy list mới; jsDelivr có thể cache trễ vài giờ, và `sing-box check` không phát hiện URL 404. Nếu jsDelivr từ chối file lớn, đổi rule-set sang `raw.githubusercontent.com`.
+- `.srs` gộp ~13.6 MB. jsDelivr giới hạn 20 MB/file nên vẫn chạy, nhưng phải push `srs/adblock.srs` lên `master` thì config mới thấy list mới; jsDelivr có thể cache trễ vài giờ, và `sing-box check` không phát hiện URL 404. Nếu jsDelivr từ chối file lớn, cần chọn nguồn host khác.
 - Đã loại outbound `direct` của subscription khỏi nhóm VPN; nếu quên, urltest sẽ chọn DIRECT và toàn bộ traffic đi vòng VPN.
 - Node free và WireGuard endpoint là dữ liệu công khai của subscription; commit vào repo không tạo thêm lộ lọt, nhưng file rất lớn và thay đổi mỗi lần build.
 - Urltest 2000 thành viên ping mỗi 5 phút — giống bản Clash provider, nhưng nặng hơn nếu chạy máy yếu.

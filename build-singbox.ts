@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { buildConfig } from './lib/singbox.ts';
 
 const SUB_URL =
-  'https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/singbox.json';
+  'https://cdn.jsdelivr.net/gh/Au1rxx/free-vpn-subscriptions@main/output/singbox.json';
 const TEMPLATE_PATH = 'config/sing-box/adblock-vpn.template.json';
 const OUTPUT_PATH = 'config/sing-box/adblock-vpn.json';
 const TMP_PATH = 'config/sing-box/.adblock-vpn.tmp.json';

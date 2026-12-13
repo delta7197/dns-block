@@ -24,8 +24,8 @@ const AdblockFilterList = [
   'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/spam-tlds-adblock.txt',
   'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/gambling.txt',
   'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/social.txt',
-  'https://raw.githubusercontent.com/neodevpro/neodevhost/master/domain',
-  'https://raw.githubusercontent.com/bigdargon/hostsVN/master/option/domain.txt',
+  'https://cdn.jsdelivr.net/gh/neodevpro/neodevhost@master/domain',
+  'https://cdn.jsdelivr.net/gh/bigdargon/hostsVN@master/option/domain.txt',
   // 'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/anti.piracy.txt',
   // 'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/nsfw.txt',
 ]

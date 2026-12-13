@@ -181,8 +181,8 @@ const AdblockFilterList = [
   'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/spam-tlds-adblock.txt',
   'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/gambling.txt',
   'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/social.txt',
-  'https://raw.githubusercontent.com/neodevpro/neodevhost/master/domain',
-  'https://raw.githubusercontent.com/bigdargon/hostsVN/master/option/domain.txt',
+  'https://cdn.jsdelivr.net/gh/neodevpro/neodevhost@master/domain',
+  'https://cdn.jsdelivr.net/gh/bigdargon/hostsVN@master/option/domain.txt',
 ]
 ```
 
@@ -442,7 +442,7 @@ Expected: FAIL — `ENOENT ... adblock-vpn.json`.
       },
       {
         "type": "remote", "tag": "geosite-ads", "format": "binary",
-        "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ads-all.srs",
+        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-category-ads-all.srs",
         "download_detour": "DIRECT", "update_interval": "24h"
       }
     ],
@@ -469,7 +469,7 @@ import { execFileSync } from 'node:child_process';
 import { buildConfig } from './lib/singbox.ts';
 
 const SUB_URL =
-  'https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/singbox.json';
+  'https://cdn.jsdelivr.net/gh/Au1rxx/free-vpn-subscriptions@main/output/singbox.json';
 const TEMPLATE_PATH = 'config/sing-box/adblock-vpn.template.json';
 const OUTPUT_PATH = 'config/sing-box/adblock-vpn.json';
 const TMP_PATH = 'config/sing-box/.adblock-vpn.tmp.json';
@@ -605,7 +605,7 @@ Expected: FAIL ở test mới (config cũ chưa có `dns.final: dns-direct`).
       },
       {
         "type": "remote", "tag": "geosite-ads", "format": "binary",
-        "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ads-all.srs",
+        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-category-ads-all.srs",
         "download_detour": "DIRECT", "update_interval": "24h"
       }
     ],
