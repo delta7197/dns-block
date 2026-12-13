@@ -4,6 +4,7 @@ import {
   normalizeRuleLine,
   mergeRuleLists,
   assertNoFetchErrors,
+  assertSourceBodies,
 } from '../lib/adblock.ts';
 
 test('domain trần thành rule suffix', () => {
@@ -39,5 +40,19 @@ test('lỗi tải nguồn thì abort', () => {
   assert.throws(
     () => assertNoFetchErrors([{ url: 'u', error: 'HTTP 404' }]),
     /HTTP 404/,
+  );
+});
+
+test('nguồn 200 nhưng body HTML hoặc rỗng thì abort', () => {
+  assert.throws(
+    () => assertSourceBodies([{ url: 'u1', data: '<!DOCTYPE html><html></html>' }]),
+    /html/i,
+  );
+  assert.throws(
+    () => assertSourceBodies([{ url: 'u2', data: '   \n' }]),
+    /rỗng/,
+  );
+  assert.doesNotThrow(() =>
+    assertSourceBodies([{ url: 'u3', data: '||a.com^\n' }]),
   );
 });

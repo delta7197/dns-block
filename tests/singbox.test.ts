@@ -43,7 +43,11 @@ test('dựng group VPN, bỏ direct/block của subscription', () => {
 
 test('thiếu group thì throw', () => {
   assert.throws(
-    () => buildConfig(template, { outbounds: [{ type: 'vless', tag: 'n1' }] }),
+    () =>
+      buildConfig(template, {
+        outbounds: [{ type: 'vless', tag: 'n1' }],
+        endpoints: [],
+      }),
     /urltest/,
   );
   assert.throws(
@@ -53,13 +57,30 @@ test('thiếu group thì throw', () => {
           { type: 'urltest', tag: 'a', outbounds: [] },
           { type: 'vless', tag: 'n1' },
         ],
+        endpoints: [],
       }),
     /selector/,
   );
 });
 
+test('thiếu hoặc sai endpoints thì throw', () => {
+  const base = {
+    outbounds: [
+      { type: 'vless', tag: 'n1' },
+      { type: 'urltest', tag: 'a', outbounds: ['n1'] },
+      { type: 'selector', tag: 's', outbounds: ['a'] },
+    ],
+  };
+  assert.throws(() => buildConfig(template, base), /endpoints/);
+  assert.throws(
+    () => buildConfig(template, { ...base, endpoints: {} }),
+    /endpoints/,
+  );
+});
+
 test('tag trùng tên reserved thì throw', () => {
   const bad = {
+    endpoints: [],
     outbounds: [
       { type: 'vless', tag: 'DIRECT' },
       { type: 'urltest', tag: 'a', outbounds: [] },

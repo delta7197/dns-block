@@ -2,7 +2,11 @@ import { writeFileSync, existsSync, mkdirSync } from 'fs';
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import { dirname } from 'path';
-import { mergeRuleLists, assertNoFetchErrors } from './lib/adblock.ts';
+import {
+  mergeRuleLists,
+  assertNoFetchErrors,
+  assertSourceBodies,
+} from './lib/adblock.ts';
 
 // ✅ Convert exec to Promise for async/await usage
 const execAsync = promisify(exec);
@@ -115,6 +119,7 @@ async function main() {
       if (errorItems.length > 5) console.log(`... and ${errorItems.length - 5} more errors`);
     }
     assertNoFetchErrors(errorItems);
+    assertSourceBodies(successItems.map(({ url, data }) => ({ url, data })));
 
     // 2️⃣ Merge, clean & deduplicate lines
     const { lines: uniqueLines, total: originalCount, duplicates: removedDuplicates } =

@@ -16,9 +16,10 @@ export function buildConfig(
     throw new Error('subscription.outbounds phải là mảng');
   }
 
-  const endpoints = Array.isArray(subscription?.endpoints)
-    ? subscription.endpoints
-    : [];
+  const endpoints = subscription?.endpoints;
+  if (!Array.isArray(endpoints)) {
+    throw new Error('subscription.endpoints phải là mảng');
+  }
 
   const urltestGroups = outbounds.filter((o: any) => o?.type === 'urltest');
   const selectorGroups = outbounds.filter((o: any) => o?.type === 'selector');

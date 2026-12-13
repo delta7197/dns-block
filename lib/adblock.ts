@@ -49,3 +49,15 @@ export function assertNoFetchErrors(
   const detail = errors.map((e) => `${e.url}: ${e.error}`).join('\n');
   throw new Error(`${errors.length} nguồn list tải thất bại:\n${detail}`);
 }
+
+export function assertSourceBodies(
+  items: { url: string; data?: string }[],
+): void {
+  for (const { url, data } of items) {
+    const body = (data ?? '').trim();
+    if (!body) throw new Error(`${url}: body rỗng`);
+    if (body.startsWith('<')) {
+      throw new Error(`${url}: body HTML thay vì danh sách rule`);
+    }
+  }
+}
