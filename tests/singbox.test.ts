@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildConfig } from '../lib/singbox.ts';
+import { buildConfig, buildIosConfig } from '../lib/singbox.ts';
 
 const template = {
   dns: { final: 'x' },
@@ -21,33 +21,44 @@ const sub = {
   ],
 };
 
-test('dựng group VPN, bỏ direct/block của subscription', () => {
+test('desktop: bỏ endpoint, dựng VPN Auto và VPN', () => {
   const { config, proxyCount, endpointCount } = buildConfig(template, sub);
   assert.equal(proxyCount, 2);
-  assert.equal(endpointCount, 1);
+  assert.equal(endpointCount, 0);
+  assert.deepEqual(config.endpoints, []);
   assert.deepEqual(
     config.outbounds.map((o: any) => o.tag),
     ['n1', 'n2', 'DIRECT', 'VPN Auto', 'VPN'],
   );
   const vpn = config.outbounds.find((o: any) => o.tag === 'VPN');
-  assert.deepEqual(vpn.outbounds, ['VPN Auto', 'DIRECT', 'n1', 'n2', 'wg1']);
+  assert.deepEqual(vpn.outbounds, ['VPN Auto', 'DIRECT', 'n1', 'n2']);
   assert.equal(vpn.default, 'VPN Auto');
   const auto = config.outbounds.find((o: any) => o.tag === 'VPN Auto');
-  assert.deepEqual(auto.outbounds, ['n1', 'n2', 'wg1']);
+  assert.deepEqual(auto.outbounds, ['n1', 'n2']);
   assert.equal(auto.url, 'https://www.gstatic.com/generate_204');
   assert.equal(auto.interval, '5m');
   assert.equal(auto.tolerance, 100);
-  assert.deepEqual(config.endpoints, sub.endpoints);
+  assert.equal(config.route.final, 'VPN');
+});
+
+test('iOS: bỏ endpoint, không urltest, selector mặc định proxy đầu', () => {
+  const { config, proxyCount, endpointCount } = buildIosConfig(template, sub);
+  assert.equal(proxyCount, 2);
+  assert.equal(endpointCount, 0);
+  assert.deepEqual(config.endpoints, []);
+  assert.equal(
+    config.outbounds.some((o: any) => o.type === 'urltest'),
+    false,
+  );
+  const vpn = config.outbounds.find((o: any) => o.tag === 'VPN');
+  assert.deepEqual(vpn.outbounds, ['DIRECT', 'n1', 'n2']);
+  assert.equal(vpn.default, 'n1');
   assert.equal(config.route.final, 'VPN');
 });
 
 test('thiếu group thì throw', () => {
   assert.throws(
-    () =>
-      buildConfig(template, {
-        outbounds: [{ type: 'vless', tag: 'n1' }],
-        endpoints: [],
-      }),
+    () => buildConfig(template, { outbounds: [{ type: 'vless', tag: 'n1' }] }),
     /urltest/,
   );
   assert.throws(
@@ -57,30 +68,13 @@ test('thiếu group thì throw', () => {
           { type: 'urltest', tag: 'a', outbounds: [] },
           { type: 'vless', tag: 'n1' },
         ],
-        endpoints: [],
       }),
     /selector/,
   );
 });
 
-test('thiếu hoặc sai endpoints thì throw', () => {
-  const base = {
-    outbounds: [
-      { type: 'vless', tag: 'n1' },
-      { type: 'urltest', tag: 'a', outbounds: ['n1'] },
-      { type: 'selector', tag: 's', outbounds: ['a'] },
-    ],
-  };
-  assert.throws(() => buildConfig(template, base), /endpoints/);
-  assert.throws(
-    () => buildConfig(template, { ...base, endpoints: {} }),
-    /endpoints/,
-  );
-});
-
 test('tag trùng tên reserved thì throw', () => {
   const bad = {
-    endpoints: [],
     outbounds: [
       { type: 'vless', tag: 'DIRECT' },
       { type: 'urltest', tag: 'a', outbounds: [] },

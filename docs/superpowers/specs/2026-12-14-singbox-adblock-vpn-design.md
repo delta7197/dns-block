@@ -215,3 +215,18 @@ sing-box check -c config/sing-box/dns-adblock.json
 - Định dạng log lỗi của script, tên file tạm, và cách dọn file tạm.
 - Có giữ `log` trong template hay thêm cấu hình log riêng.
 - Viết README ngắn hay không (không bắt buộc).
+
+## 11. Bổ sung: profile iOS (2026-12-14)
+
+Test trên sing-box iOS cho thấy Network Extension bị jetsam kill vì bộ nhớ. Đo thực tế (private memory, sing-box 1.13.7):
+
+- Config đầy đủ: 496 MB; riêng 324 WireGuard endpoint chiếm 405 MB.
+- `dns-adblock.json` (srs 1.9M rule): 47 MB — sát ngưỡng ~50 MB của Network Extension.
+- Bỏ endpoint + selector-only + srs lite (282k rule): 26 MB (`dns-adblock-ios`) và 35 MB (`adblock-vpn-ios`).
+
+Quyết định:
+
+- Bỏ `endpoints` khỏi **mọi** config (bản Clash cũng không dùng WARP endpoint), thay bằng 0 endpoint.
+- Thêm `srs/adblock-ios.srs`: bỏ `tif`, `gambling`, `neodevhost` (các list nặng nhất), còn 11 nguồn ~2 MB.
+- Thêm `config/sing-box/adblock-vpn-ios.json` (không endpoint, không urltest, selector `VPN` mặc định proxy đầu, không `clash_api`) và `dns-adblock-ios.json`.
+- Rule-set vẫn là remote; tải rule-set lỗi là FATAL lúc start, nên phải push `srs/adblock-ios.srs` và config lên `master` trước khi import.

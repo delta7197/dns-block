@@ -37,9 +37,42 @@ test('adblock-vpn.json cấu trúc hợp lệ', () => {
   assert.equal(cfg.route.final, 'VPN');
   assert.equal(cfg.dns.final, 'dns-proxy');
   assert.equal(cfg.dns.fakeip, undefined);
+  assert.deepEqual(cfg.endpoints, []);
   const tun = cfg.inbounds.find((i: any) => i.type === 'tun');
   assert.equal(tun.sniff, undefined);
   assert.equal(tun.gso, undefined);
+});
+
+test('adblock-vpn-ios.json nhẹ cho Network Extension', () => {
+  const cfg = read('../config/sing-box/adblock-vpn-ios.json');
+  assertNoEmptyDirectDetour(cfg);
+  assert.deepEqual(cfg.endpoints, []);
+  assert.equal(
+    cfg.outbounds.some((o: any) => o.type === 'urltest'),
+    false,
+  );
+  const tags = new Set(cfg.outbounds.map((o: any) => o.tag));
+  const vpn = cfg.outbounds.find((o: any) => o.tag === 'VPN');
+  assert.equal(vpn.type, 'selector');
+  assert.ok(vpn.outbounds.includes('DIRECT'));
+  assert.notEqual(vpn.default, 'DIRECT');
+  for (const t of vpn.outbounds) assert.ok(tags.has(t), `member treo: ${t}`);
+  assert.equal(cfg.experimental.clash_api, undefined);
+  assert.ok(
+    cfg.route.rule_set.some((rs: any) => rs.url.includes('adblock-ios.srs')),
+  );
+});
+
+test('dns-adblock-ios.json nhẹ cho Network Extension', () => {
+  const cfg = read('../config/sing-box/dns-adblock-ios.json');
+  assertNoEmptyDirectDetour(cfg);
+  assert.equal(cfg.route.final, 'DIRECT');
+  assert.equal(cfg.dns.final, 'dns-direct');
+  assert.deepEqual(cfg.endpoints, []);
+  assert.equal(cfg.experimental.clash_api, undefined);
+  assert.ok(
+    cfg.route.rule_set.some((rs: any) => rs.url.includes('adblock-ios.srs')),
+  );
 });
 
 test('dns-adblock.json không có VPN', () => {

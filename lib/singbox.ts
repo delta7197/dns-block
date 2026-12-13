@@ -7,18 +7,15 @@ export interface BuildConfigResult {
   endpointCount: number;
 }
 
-export function buildConfig(
-  template: any,
-  subscription: any,
-): BuildConfigResult {
+interface Prepared {
+  proxies: any[];
+  proxyTags: string[];
+}
+
+function prepare(subscription: any): Prepared {
   const outbounds = subscription?.outbounds;
   if (!Array.isArray(outbounds)) {
     throw new Error('subscription.outbounds phải là mảng');
-  }
-
-  const endpoints = subscription?.endpoints;
-  if (!Array.isArray(endpoints)) {
-    throw new Error('subscription.endpoints phải là mảng');
   }
 
   const urltestGroups = outbounds.filter((o: any) => o?.type === 'urltest');
@@ -42,20 +39,24 @@ export function buildConfig(
   }
 
   const proxyTags = proxies.map((o: any) => o.tag);
-  const endpointTags = endpoints.map((e: any) => e.tag);
-  const collisions = [...proxyTags, ...endpointTags].filter((tag) =>
-    RESERVED_TAGS.has(tag),
-  );
+  const collisions = proxyTags.filter((tag) => RESERVED_TAGS.has(tag));
   if (collisions.length > 0) {
     throw new Error(`tag trùng với tag reserved: ${collisions.join(', ')}`);
   }
 
-  const members = [...proxyTags, ...endpointTags];
+  return { proxies, proxyTags };
+}
+
+export function buildConfig(
+  template: any,
+  subscription: any,
+): BuildConfigResult {
+  const { proxies, proxyTags } = prepare(subscription);
 
   const vpnAuto = {
     type: 'urltest',
     tag: 'VPN Auto',
-    outbounds: members,
+    outbounds: proxyTags,
     url: 'https://www.gstatic.com/generate_204',
     interval: '5m',
     tolerance: 100,
@@ -64,17 +65,41 @@ export function buildConfig(
   const vpn = {
     type: 'selector',
     tag: 'VPN',
-    outbounds: ['VPN Auto', 'DIRECT', ...members],
+    outbounds: ['VPN Auto', 'DIRECT', ...proxyTags],
     default: 'VPN Auto',
   };
 
   return {
     config: {
       ...template,
-      endpoints,
+      endpoints: [],
       outbounds: [...proxies, { type: 'direct', tag: 'DIRECT' }, vpnAuto, vpn],
     },
     proxyCount: proxies.length,
-    endpointCount: endpoints.length,
+    endpointCount: 0,
+  };
+}
+
+export function buildIosConfig(
+  template: any,
+  subscription: any,
+): BuildConfigResult {
+  const { proxies, proxyTags } = prepare(subscription);
+
+  const vpn = {
+    type: 'selector',
+    tag: 'VPN',
+    outbounds: ['DIRECT', ...proxyTags],
+    default: proxyTags[0],
+  };
+
+  return {
+    config: {
+      ...template,
+      endpoints: [],
+      outbounds: [...proxies, { type: 'direct', tag: 'DIRECT' }, vpn],
+    },
+    proxyCount: proxies.length,
+    endpointCount: 0,
   };
 }

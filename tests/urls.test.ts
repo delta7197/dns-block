@@ -7,7 +7,10 @@ const files = [
   '../build-singbox.ts',
   '../config/sing-box/adblock-vpn.template.json',
   '../config/sing-box/adblock-vpn.json',
+  '../config/sing-box/adblock-vpn-ios.template.json',
+  '../config/sing-box/adblock-vpn-ios.json',
   '../config/sing-box/dns-adblock.json',
+  '../config/sing-box/dns-adblock-ios.json',
 ];
 
 test('không còn URL raw.githubusercontent.com', () => {

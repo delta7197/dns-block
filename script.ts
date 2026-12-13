@@ -30,6 +30,12 @@ const AdblockFilterList = [
   // 'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/nsfw.txt',
 ]
 
+const IOS_EXCLUDED = [
+  /\/adblock\/tif\.txt$/,
+  /\/adblock\/gambling\.txt$/,
+  /\/neodevhost@[^/]+\/domain$/,
+]
+
 /**
  * Fetch data from multiple .txt URLs concurrently (parallel execution)
  */
@@ -103,11 +109,13 @@ async function main() {
   // 📁 Path configuration
   const TXT_FILE = 'adblock.txt';
   const SRS_FILE = 'srs/adblock.srs';
+  const IOS_TXT_FILE = 'adblock-ios.txt';
+  const IOS_SRS_FILE = 'srs/adblock-ios.srs';
   const RULE_TYPE = 'adguard';
 
   try {
     // 1️⃣ Fetch all links
-    console.log(`🔄 Fetching ${linkList.length} links from Hagezi...`);
+    console.log(`🔄 Fetching ${linkList.length} links...`);
     const results = await fetchInBatches(linkList);
     
     const successItems = results.filter((r) => r.status === 'success');
@@ -136,10 +144,16 @@ async function main() {
     // 4️⃣ 🎯 Convert to .srs using sing-box CLI
     await convertToSRS(TXT_FILE, SRS_FILE, RULE_TYPE);
 
-    // 5️⃣ (Optional) Delete intermediate txt file if not needed
-    // import { unlinkSync } from 'fs';
-    // unlinkSync(TXT_FILE);
-    // console.log(`🗑️  Deleted temporary file: ${TXT_FILE}`);
+    // 5️⃣ iOS lite: bỏ các list nặng nhất để vừa giới hạn bộ nhớ Network Extension
+    const iosItems = successItems.filter(
+      (item) => !IOS_EXCLUDED.some((pattern) => pattern.test(item.url)),
+    );
+    const ios = mergeRuleLists(iosItems.map((item) => item.data ?? ''));
+    console.log(
+      `\n📱 iOS lite: ${ios.lines.length} dòng từ ${iosItems.length} nguồn`,
+    );
+    writeFileSync(IOS_TXT_FILE, ios.lines.join('\n'), 'utf-8');
+    await convertToSRS(IOS_TXT_FILE, IOS_SRS_FILE, RULE_TYPE);
 
   } catch (error) {
     console.error('💥 Script terminated due to error:', error);
