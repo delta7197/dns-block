@@ -2,12 +2,17 @@ import { writeFileSync, existsSync, mkdirSync } from 'fs';
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import { dirname } from 'path';
+import {
+  mergeRuleLists,
+  assertNoFetchErrors,
+  assertSourceBodies,
+} from './lib/adblock.ts';
 
 // ✅ Convert exec to Promise for async/await usage
 const execAsync = promisify(exec);
 
 const AdblockFilterList = [
-  'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.plus.txt',
+  'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.txt',
   'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/fake.txt',
   'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/popupads.txt',
   'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.txt',
@@ -17,9 +22,11 @@ const AdblockFilterList = [
   'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/hoster.txt',
   'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/urlshortener.txt',
   'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/spam-tlds-adblock.txt',
+  'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/gambling.txt',
+  'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/social.txt',
+  'https://raw.githubusercontent.com/neodevpro/neodevhost/master/domain',
+  'https://raw.githubusercontent.com/bigdargon/hostsVN/master/option/domain.txt',
   // 'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/anti.piracy.txt',
-  // 'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/gambling.txt',
-  // 'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/social.txt',
   // 'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/nsfw.txt',
 ]
 
@@ -94,8 +101,8 @@ async function main() {
   const linkList = [...AdblockFilterList];
 
   // 📁 Path configuration
-  const TXT_FILE = 'adblock-hagezi.txt';
-  const SRS_FILE = 'srs/hagezi/adblock-hagezi.srs';
+  const TXT_FILE = 'adblock.txt';
+  const SRS_FILE = 'srs/adblock.srs';
   const RULE_TYPE = 'adguard';
 
   try {
@@ -111,16 +118,12 @@ async function main() {
       console.table(errorItems.slice(0, 5).map((e) => ({ url: e.url, reason: e.error })));
       if (errorItems.length > 5) console.log(`... and ${errorItems.length - 5} more errors`);
     }
+    assertNoFetchErrors(errorItems);
+    assertSourceBodies(successItems.map(({ url, data }) => ({ url, data })));
 
     // 2️⃣ Merge, clean & deduplicate lines
-    const allLines = successItems
-      .flatMap((item) => item.data?.split('\n') || [])
-      .map((line) => line?.trim())
-      .filter((line): line is string => !!line && line !== '');
-
-    const originalCount = allLines.length;
-    const uniqueLines = [...new Set(allLines)];
-    const removedDuplicates = originalCount - uniqueLines.length;
+    const { lines: uniqueLines, total: originalCount, duplicates: removedDuplicates } =
+      mergeRuleLists(successItems.map((item) => item.data ?? ''));
 
     console.log(`\n📦 Total original lines: ${originalCount}`);
     console.log(`🗑️ Duplicates removed: ${removedDuplicates}`);

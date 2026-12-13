@@ -1,0 +1,60 @@
+{
+  "log": { "level": "info", "timestamp": true },
+  "dns": {
+    "servers": [
+      { "type": "local", "tag": "dns-local" },
+      { "type": "https", "tag": "dns-direct", "server": "1.1.1.1", "detour": "DIRECT" },
+      { "type": "https", "tag": "dns-proxy", "server": "1.1.1.1", "detour": "VPN" },
+      { "type": "fakeip", "tag": "dns-fakeip", "inet4_range": "198.18.0.0/16", "inet6_range": "fc00::/18" }
+    ],
+    "rules": [
+      {
+        "domain_suffix": [".lan", ".local", "msftncsi.com", "msftconnecttest.com", "localhost.ptlogin2.qq.com", "localhost.sec.qq.com", "localhost.work.weixin.qq.com"],
+        "server": "dns-local"
+      },
+      { "domain_regex": ["^time\\..*\\.com$", "^ntp\\..*\\.com$"], "server": "dns-local" },
+      { "query_type": ["A", "AAAA"], "server": "dns-fakeip" }
+    ],
+    "final": "dns-proxy",
+    "strategy": "prefer_ipv4"
+  },
+  "inbounds": [
+    {
+      "type": "tun",
+      "tag": "tun-in",
+      "address": ["172.19.0.1/30", "fdfe:dcba:9876::1/126"],
+      "mtu": 1500,
+      "auto_route": true,
+      "platform": { "http_proxy": { "enabled": false } }
+    }
+  ],
+  "outbounds": [],
+  "endpoints": [],
+  "route": {
+    "auto_detect_interface": true,
+    "default_domain_resolver": "dns-direct",
+    "rule_set": [
+      {
+        "type": "remote", "tag": "adblock", "format": "binary",
+        "url": "https://cdn.jsdelivr.net/gh/delta7197/dns-block@master/srs/adblock.srs",
+        "download_detour": "DIRECT", "update_interval": "24h"
+      },
+      {
+        "type": "remote", "tag": "geosite-ads", "format": "binary",
+        "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ads-all.srs",
+        "download_detour": "DIRECT", "update_interval": "24h"
+      }
+    ],
+    "rules": [
+      { "action": "sniff" },
+      { "protocol": "dns", "action": "hijack-dns" },
+      { "rule_set": ["adblock", "geosite-ads"], "action": "reject" },
+      { "ip_is_private": true, "action": "route", "outbound": "DIRECT" }
+    ],
+    "final": "VPN"
+  },
+  "experimental": {
+    "cache_file": { "enabled": true, "store_fakeip": true },
+    "clash_api": { "external_controller": "127.0.0.1:9090" }
+  }
+}
