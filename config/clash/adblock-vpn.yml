@@ -1,0 +1,218 @@
+
+# ==========================================
+# DNS
+# ==========================================
+dns:
+  enable: true
+  listen: 0.0.0.0:1053
+  ipv6: true
+  use-system-hosts: false
+  cache-algorithm: arc
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter:
+    - "*.lan"
+    - "*.local"
+    - "*.msftncsi.com"
+    - "*.msftconnecttest.com"
+    - "time.*.com"
+    - "ntp.*.com"
+    - "localhost.ptlogin2.qq.com"
+    - "localhost.sec.qq.com"
+    - "localhost.work.weixin.qq.com"
+  fake-ip-filter-mode: blacklist
+  prefer-h3: true
+  respect-rules: true
+  default-nameserver:
+    - 1.1.1.1
+    - 8.8.8.8
+  nameserver:
+    - https://1.1.1.1/dns-query
+    - https://1.0.0.1/dns-query
+    # - https://111oi4hbth.cloudflare-gateway.com/dns-query
+  proxy-server-nameserver:
+    - https://1.1.1.1/dns-query
+    - https://1.0.0.1/dns-query
+
+# ==========================================
+# PROXY PROVIDER
+# Tải danh sách VPN từ GitHub, cập nhật mỗi giờ
+# ==========================================
+proxies: []
+
+proxy-providers:
+  free-vpn:
+    type: http
+    url: "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/clash.yaml"
+    path: ./providers/free-vpn.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 300
+      timeout: 5000
+      lazy: true
+      expected-status: 204
+
+# ==========================================
+# PROXY GROUPS
+# ==========================================
+proxy-groups:
+  # Nhóm chính: chọn tự động hoặc chuyển trực tiếp
+  - name: "VPN"
+    type: select
+    proxies:
+      - "VPN Auto"
+      - DIRECT
+    use:
+      - free-vpn
+
+  # Tự động kiểm tra độ trễ của các node
+  - name: "VPN Auto"
+    type: url-test
+    use:
+      - free-vpn
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    tolerance: 100
+    lazy: true
+
+# ==========================================
+# AD-BLOCK RULE PROVIDERS
+# ==========================================
+rule-providers:
+  ads:
+    type: http
+    behavior: domain
+    url: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/pro-onlydomains.txt
+    format: text
+    size-limit: 0
+    interval: 86400
+
+  fake:
+    type: http
+    behavior: domain
+    url: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/fake-onlydomains.txt
+    format: text
+    size-limit: 0
+    interval: 86400
+
+  popupads:
+    type: http
+    behavior: domain
+    url: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/popupads-onlydomains.txt
+    format: text
+    size-limit: 0
+    interval: 86400
+
+  tif:
+    type: http
+    behavior: domain
+    url: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/tif-onlydomains.txt
+    format: text
+    size-limit: 0
+    interval: 86400
+
+  doh:
+    type: http
+    behavior: domain
+    url: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/doh-vpn-proxy-bypass-onlydomains.txt
+    format: text
+    size-limit: 0
+    interval: 86400
+
+  nosafesearch:
+    type: http
+    behavior: domain
+    url: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/nosafesearch-onlydomains.txt
+    format: text
+    size-limit: 0
+    interval: 86400
+
+  dyndns:
+    type: http
+    behavior: domain
+    url: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/dyndns-onlydomains.txt
+    format: text
+    size-limit: 0
+    interval: 86400
+
+  hoster:
+    type: http
+    behavior: domain
+    url: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/hoster-onlydomains.txt
+    format: text
+    size-limit: 0
+    interval: 86400
+
+  urlshortener:
+    type: http
+    behavior: domain
+    url: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/urlshortener-onlydomains.txt
+    format: text
+    size-limit: 0
+    interval: 86400
+
+  spam:
+    type: http
+    behavior: domain
+    url: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/spam-tlds-onlydomains.txt
+    format: text
+    size-limit: 0
+    interval: 86400
+
+  gambling:
+    type: http
+    behavior: domain
+    url: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/gambling-onlydomains.txt
+    format: text
+    size-limit: 0
+    interval: 86400
+
+  social:
+    type: http
+    behavior: domain
+    url: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/social-onlydomains.txt
+    format: text
+    size-limit: 0
+    interval: 86400
+
+  neo:
+    type: http
+    behavior: domain
+    url: https://raw.githubusercontent.com/neodevpro/neodevhost/master/domain
+    format: text
+    size-limit: 0
+    interval: 86400
+
+  bigdargon:
+    type: http
+    behavior: domain
+    url: https://raw.githubusercontent.com/bigdargon/hostsVN/master/option/domain.txt
+    format: text
+    size-limit: 0
+    interval: 86400
+
+# ==========================================
+# ROUTING RULES
+# Giữ các quy tắc chặn quảng cáo trước
+# ==========================================
+rules:
+  - GEOSITE,category-ads-all,REJECT
+  - RULE-SET,ads,REJECT
+  - RULE-SET,fake,REJECT
+  - RULE-SET,popupads,REJECT
+  - RULE-SET,tif,REJECT
+  - RULE-SET,doh,REJECT
+  - RULE-SET,nosafesearch,REJECT
+  - RULE-SET,dyndns,REJECT
+  - RULE-SET,hoster,REJECT
+  - RULE-SET,urlshortener,REJECT
+  - RULE-SET,spam,REJECT
+  - RULE-SET,gambling,REJECT
+  - RULE-SET,social,REJECT
+  - RULE-SET,neo,REJECT
+  - RULE-SET,bigdargon,REJECT
+
+  # Mọi lưu lượng còn lại đi qua nhóm VPN
+  - MATCH,VPN
