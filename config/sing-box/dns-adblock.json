@@ -1,83 +1,55 @@
 {
-  "log": {
-    "level": "info",
-    "timestamp": true
-  },
+  "log": { "level": "info", "timestamp": true },
   "dns": {
     "servers": [
-      { "tag": "proxy", "address": "tls://1.1.1.1" },
-      { "tag": "local", "address": "https://1.0.0.1/dns-query" },
-      { "tag": "fakeip", "address": "fakeip" }
+      { "type": "local", "tag": "dns-local" },
+      { "type": "https", "tag": "dns-direct", "server": "1.1.1.1", "detour": "DIRECT" },
+      { "type": "fakeip", "tag": "dns-fakeip", "inet4_range": "198.18.0.0/16", "inet6_range": "fc00::/18" }
     ],
     "rules": [
-      { "query_type": ["A", "AAAA"], "server": "fakeip" },
-      { "domain_suffix": [".lan", ".local"], "server": "local" },
       {
-        "domain_keyword": [
-          "msftncsi", "msftconnecttest",
-          "localhost.ptlogin2.qq.com",
-          "localhost.sec.qq.com",
-          "localhost.work.weixin.qq.com"
-        ],
-        "server": "local"
-      }
+        "domain_suffix": [".lan", ".local", "msftncsi.com", "msftconnecttest.com", "localhost.ptlogin2.qq.com", "localhost.sec.qq.com", "localhost.work.weixin.qq.com"],
+        "server": "dns-local"
+      },
+      { "domain_regex": ["^time\\..*\\.com$", "^ntp\\..*\\.com$"], "server": "dns-local" },
+      { "query_type": ["A", "AAAA"], "server": "dns-fakeip" }
     ],
-    "final": "local",
-    "independent_cache": true,
-    "strategy": "prefer_ipv4",
-    "fakeip": {
-      "enabled": true,
-      "inet4_range": "198.18.0.0/16",
-      "inet6_range": "fc00::/18"
-    }
+    "final": "dns-direct",
+    "strategy": "prefer_ipv4"
   },
   "inbounds": [
     {
       "type": "tun",
       "tag": "tun-in",
-      "address": [
-        "172.19.0.1/30",
-        "fdfe:dcba:9876::1/126"
-      ],
+      "address": ["172.19.0.1/30", "fdfe:dcba:9876::1/126"],
       "mtu": 1500,
-      "gso": true,
-      "sniff": true,
-      "sniff_override_destination": true,
-      "platform": {
-        "http_proxy": { "enabled": false }
-      }
+      "auto_route": true,
+      "platform": { "http_proxy": { "enabled": false } }
     }
   ],
-  "outbounds": [
-    { "type": "direct", "tag": "DIRECT" },
-    { "type": "block", "tag": "REJECT" }
-  ],
+  "outbounds": [{ "type": "direct", "tag": "DIRECT" }],
   "route": {
     "auto_detect_interface": true,
+    "default_domain_resolver": "dns-direct",
     "rule_set": [
       {
-        "type": "remote",
-        "tag": "adblock-hagezi",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/delta7197/dns-block@master/srs/hagezi/adblock-hagezi.srs",
-        "download_detour": "DIRECT",
-        "update_interval": "24h"
+        "type": "remote", "tag": "adblock", "format": "binary",
+        "url": "https://cdn.jsdelivr.net/gh/delta7197/dns-block@master/srs/adblock.srs",
+        "download_detour": "DIRECT", "update_interval": "24h"
+      },
+      {
+        "type": "remote", "tag": "geosite-ads", "format": "binary",
+        "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ads-all.srs",
+        "download_detour": "DIRECT", "update_interval": "24h"
       }
     ],
     "rules": [
+      { "action": "sniff" },
       { "protocol": "dns", "action": "hijack-dns" },
-      {
-        "rule_set": ["adblock-hagezi"],
-        "action": "reject"
-      },
-      { "ip_is_private": true, "outbound": "DIRECT" }
-    ]
+      { "rule_set": ["adblock", "geosite-ads"], "action": "reject" },
+      { "ip_is_private": true, "action": "route", "outbound": "DIRECT" }
+    ],
+    "final": "DIRECT"
   },
-  "experimental": {
-    "cache_file": {
-      "enabled": true,
-      "store_rdrc": true,
-      "store_fakeip": true
-    }
-  }
+  "experimental": { "cache_file": { "enabled": true, "store_fakeip": true } }
 }

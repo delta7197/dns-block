@@ -30,3 +30,14 @@ test('adblock-vpn.json cấu trúc hợp lệ', () => {
   assert.equal(tun.sniff, undefined);
   assert.equal(tun.gso, undefined);
 });
+
+test('dns-adblock.json không có VPN', () => {
+  const cfg = read('../config/sing-box/dns-adblock.json');
+  assert.equal(cfg.route.final, 'DIRECT');
+  assert.equal(cfg.dns.final, 'dns-direct');
+  assert.ok(!cfg.outbounds.some((o: any) => o.tag === 'VPN'));
+  assert.equal(cfg.dns.fakeip, undefined);
+  const tun = cfg.inbounds.find((i: any) => i.type === 'tun');
+  assert.equal(tun.sniff, undefined);
+  assert.equal(tun.gso, undefined);
+});
