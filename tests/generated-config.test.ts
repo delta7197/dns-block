@@ -5,8 +5,19 @@ import { readFileSync } from 'node:fs';
 const read = (p: string) =>
   JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 
+const assertNoEmptyDirectDetour = (cfg: any) => {
+  for (const server of cfg.dns.servers) {
+    assert.notEqual(
+      server.detour,
+      'DIRECT',
+      `${server.tag} detour tới direct rỗng sẽ FATAL lúc start`,
+    );
+  }
+};
+
 test('adblock-vpn.json cấu trúc hợp lệ', () => {
   const cfg = read('../config/sing-box/adblock-vpn.json');
+  assertNoEmptyDirectDetour(cfg);
   const tags = new Set([
     ...cfg.outbounds.map((o: any) => o.tag),
     ...cfg.endpoints.map((e: any) => e.tag),
@@ -33,6 +44,7 @@ test('adblock-vpn.json cấu trúc hợp lệ', () => {
 
 test('dns-adblock.json không có VPN', () => {
   const cfg = read('../config/sing-box/dns-adblock.json');
+  assertNoEmptyDirectDetour(cfg);
   assert.equal(cfg.route.final, 'DIRECT');
   assert.equal(cfg.dns.final, 'dns-direct');
   assert.ok(!cfg.outbounds.some((o: any) => o.tag === 'VPN'));

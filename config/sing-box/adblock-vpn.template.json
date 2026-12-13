@@ -3,7 +3,7 @@
   "dns": {
     "servers": [
       { "type": "local", "tag": "dns-local" },
-      { "type": "https", "tag": "dns-direct", "server": "1.1.1.1", "detour": "DIRECT" },
+      { "type": "https", "tag": "dns-direct", "server": "1.1.1.1" },
       { "type": "https", "tag": "dns-proxy", "server": "1.1.1.1", "detour": "VPN" },
       { "type": "fakeip", "tag": "dns-fakeip", "inet4_range": "198.18.0.0/16", "inet6_range": "fc00::/18" }
     ],
