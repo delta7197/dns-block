@@ -20,15 +20,16 @@ Máy đang dùng **sing-box 1.13.7** (winget có 1.14.9).
 - `sing-box check -c config/sing-box/dns-adblock.json` **thất bại** vì hai lỗi độc lập:
   1. `legacy DNS fakeip options is deprecated in sing-box 1.12.0 and will be removed in sing-box 1.14.0`
   2. `legacy inbound fields are deprecated in sing-box 1.11.0 and removed in sing-box 1.13.0` (trường `sniff` / `sniff_override_destination` trên TUN inbound).
+  3. `GSO option in tun is deprecated in sing-box 1.11.0 and removed in sing-box 1.12.0` (trường `gso` trên TUN inbound).
 - sing-box **không có** proxy-provider/subscription native (đã kiểm tra docs cấu hình và release notes tới 1.15.0-beta.1). Không thể chuyển nguyên `proxy-providers` sang.
 - Nguồn subscription `Au1rxx/free-vpn-subscriptions` có sẵn `output/singbox.json`: 1710 outbound (vless/vmess/hysteria2/ss/trojan/tuic + 2 group) và 293 endpoint WireGuard. File này **pass `sing-box check` 1.13.7**.
 - `sing-box rule-set convert` (1.13.7) chỉ nhận `--type adguard`. Dòng domain trần, dòng hosts `0.0.0.0 domain`, và `||domain^` cho ra cùng một rule-set, nên gộp được list thuần domain của neodevhost/bigdargon vào cùng file.
 - `geosite-category-ads-all.srs` có sẵn tại `SagerNet/sing-geosite` (nhánh `rule-set`), dùng được làm rule-set remote.
-- Toàn bộ 15 rule-provider trong `adblock-vpn.yml` đều `REJECT`, nên gộp thành một `.srs` không đổi hành vi.
+- Toàn bộ 14 rule-provider trong `adblock-vpn.yml` đều `REJECT`, nên gộp thành một `.srs` không đổi hành vi.
 
 ## 3. Mục tiêu
 
-1. `config/sing-box/adblock-vpn.json` hợp lệ với `sing-box check` 1.13.7 và chạy được: TUN, DNS fake-ip, chặn 15 list + `category-ads-all`, mặc định route qua VPN.
+1. `config/sing-box/adblock-vpn.json` hợp lệ với `sing-box check` 1.13.7 và chạy được: TUN, DNS fake-ip, chặn 14 list + `category-ads-all`, mặc định route qua VPN.
 2. Script build tái tạo được file trên từ template + subscription, không cần sửa tay.
 3. `config/sing-box/dns-adblock.json` được migrate sang DNS format mới và bỏ các trường inbound legacy — không còn lỗi.
 4. `srs/` chứa đủ bộ list như bản Clash (thêm `gambling`, `social`, `neo`, `bigdargon`).
@@ -44,6 +45,7 @@ Máy đang dùng **sing-box 1.13.7** (winget có 1.14.9).
 ## 5. Ràng buộc
 
 - Target sing-box 1.13.7; tránh các trường đã deprecated để không vỡ khi lên 1.14 (`dns.fakeip` legacy, `independent_cache`, `sniff` trên inbound). `download_detour` cho rule-set vẫn dùng được ở 1.13 nhưng sẽ bị bỏ ở 1.16 — ghi chú lại, chưa đổi.
+- Đã kiểm chứng config đích trên cả 1.13.7 và 1.14.9 (bản portable tải từ GitHub release): cả hai `sing-box check` đều pass; `download_detour` vẫn hoạt động; `store_rdrc` bị cảnh báo deprecated ở 1.14 nên bỏ khỏi `cache_file`.
 - Không thêm dependency npm mới; script dùng `fetch` và `fs` có sẵn.
 - Config sinh ra được commit vào repo (người dùng chọn phương án A), kích thước ~1 MB / ~37k dòng.
 - `sing-box check` phải pass trước khi ghi file cuối.
@@ -146,40 +148,44 @@ Chọn **A** vì cần một file duy nhất dùng được ngay, và nguồn đ
 
 ```json
 "experimental": {
-  "cache_file": { "enabled": true, "store_rdrc": true, "store_fakeip": true },
+  "cache_file": { "enabled": true, "store_fakeip": true },
   "clash_api": { "external_controller": "127.0.0.1:9090" }
 }
 ```
 
-- Giữ `cache_file` như cấu hình cũ.
+- Giữ `cache_file` nhưng bỏ `store_rdrc` (deprecated ở 1.14).
 - Thêm `clash_api` vì selector chỉ đổi được qua Clash API; chỉ bind localhost, không secret.
 
 ### 7.6 Build `.srs`
 
-`script.ts` giữ nguyên luồng tải → gộp → dedupe → `sing-box rule-set convert --type adguard`. Thêm vào `AdblockFilterList`:
+`script.ts` giữ nguyên luồng tải → gộp → dedupe → `sing-box rule-set convert --type adguard`. Sửa `AdblockFilterList` cho khớp bản Clash:
 
-- `https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/gambling.txt`
-- `https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/social.txt`
-- `https://raw.githubusercontent.com/neodevpro/neodevhost/master/domain`
-- `https://raw.githubusercontent.com/bigdargon/hostsVN/master/option/domain.txt`
+- đổi `adblock/pro.plus.txt` (Pro++) → `adblock/pro.txt` (Pro);
+- thêm `adblock/gambling.txt`, `adblock/social.txt`;
+- thêm `https://raw.githubusercontent.com/neodevpro/neodevhost/master/domain`;
+- thêm `https://raw.githubusercontent.com/bigdargon/hostsVN/master/option/domain.txt`.
 
-Giữ `anti.piracy` và `nsfw` ở dạng comment (bản Clash cũng không bật). Output: `srs/adblock.srs`; file trung gian `adblock.txt` (đang bị `.gitignore` che bởi `*.txt`).
+Giữ `anti.piracy` và `nsfw` ở dạng comment (bản Clash cũng không bật).
+
+Trước khi convert, chuẩn hóa dòng domain trần (neo, bigdargon) thành `||domain^` để khớp ngữ nghĩa chặn cả subdomain của `behavior: domain` bên Clash; sau đó mới dedupe. Comment `!`/`#` được bỏ qua.
+
+Đã đo thử với đủ 14 nguồn: ~2.03 triệu dòng, `.srs` ~13.6 MB (dưới hạn 20 MB/file của jsDelivr). Output `srs/adblock.srs`; file trung gian `adblock.txt` (đang bị `.gitignore` che bởi `*.txt`).
 
 ### 7.7 Ghép subscription (`build-singbox.ts`)
 
 1. Tải `https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/singbox.json`.
-2. Tách `proxies` = outbound không phải `selector`/`urltest`; giữ `endpoints` nguyên vẹn.
+2. Tách `proxies` = outbound có `type` không thuộc `selector`/`urltest`/`direct`/`block`; bỏ outbound `direct` của subscription và tự thêm `DIRECT` của mình; giữ `endpoints` nguyên vẹn.
 3. Đổi tên group: urltest `auto` → `VPN Auto`; selector `select` → `VPN`.
 4. Dựng lại group:
-   - `VPN Auto` (urltest): toàn bộ tag proxy + endpoint, `url: https://www.gstatic.com/generate_204`, `interval: 5m`, `tolerance: 100`.
+   - `VPN Auto` (urltest): toàn bộ tag proxy + endpoint (không gồm `DIRECT`), `url: https://www.gstatic.com/generate_204`, `interval: 5m`, `tolerance: 100`.
    - `VPN` (selector): `["VPN Auto", "DIRECT", ...toàn bộ proxy + endpoint]`, `default: "VPN Auto"`.
-5. `outbounds` cuối = proxies + `DIRECT` + `VPN Auto` + `VPN`; `endpoints` = của subscription.
+5. `outbounds` cuối = 1707 proxy + `DIRECT` + `VPN Auto` + `VPN` = 1710; `endpoints` = 293 của subscription.
 6. Ghép vào template, ghi file tạm, chạy `sing-box check`; chỉ khi pass mới ghi `config/sing-box/adblock-vpn.json` (2-space indent).
 7. Nếu file nguồn thiếu group/proxies hoặc check fail → dừng với thông báo rõ, không ghi đè output cũ.
 
 ### 7.8 `dns-adblock.json`
 
-Cùng DNS format mới, cùng rule-set `adblock` + `geosite-ads`, TUN đã sửa, nhưng `route.final: DIRECT` và không có outbound VPN/clash_api. Đây là profile "chặn quảng cáo, không VPN".
+Cùng DNS format mới nhưng không có VPN: servers gồm `dns-local`, `dns-direct` (DoH 1.1.1.1, `detour: "DIRECT"`), `dns-fakeip`; `dns.final: "dns-direct"`; `route.default_domain_resolver: "dns-direct"`; không có `dns-proxy`. Cùng rule-set `adblock` + `geosite-ads`, TUN đã sửa (bỏ `gso`, `sniff`), `route.final: DIRECT`, không có clash_api. Đây là profile "chặn quảng cáo, không VPN".
 
 ## 8. Kiểm chứng
 
@@ -190,11 +196,13 @@ sing-box check -c config/sing-box/adblock-vpn.json
 sing-box check -c config/sing-box/dns-adblock.json
 ```
 
-- Kỳ vọng: cả hai `check` exit 0; `adblock-vpn.json` có 1710 outbound + 293 endpoint; group `VPN`/`VPN Auto` đúng thành viên.
+- Kỳ vọng: cả hai `check` exit 0 trên 1.13.7 và 1.14.9; `adblock-vpn.json` có 1710 outbound + 293 endpoint; group `VPN`/`VPN Auto` đúng thành viên; không còn cảnh báo deprecated (trừ `download_detour` nếu 1.14 cảnh báo).
 - Không tự chạy `sing-box run` vì sẽ đổi route/TUN của máy; người dùng tự chạy khi muốn.
 
 ## 9. Rủi ro & lưu ý
 
+- `.srs` gộp ~13.6 MB. jsDelivr giới hạn 20 MB/file nên vẫn chạy, nhưng phải push `srs/adblock.srs` lên `master` thì config mới thấy list mới; jsDelivr có thể cache trễ vài giờ, và `sing-box check` không phát hiện URL 404. Nếu jsDelivr từ chối file lớn, đổi rule-set sang `raw.githubusercontent.com`.
+- Đã loại outbound `direct` của subscription khỏi nhóm VPN; nếu quên, urltest sẽ chọn DIRECT và toàn bộ traffic đi vòng VPN.
 - Node free và WireGuard endpoint là dữ liệu công khai của subscription; commit vào repo không tạo thêm lộ lọt, nhưng file rất lớn và thay đổi mỗi lần build.
 - Urltest 2000 thành viên ping mỗi 5 phút — giống bản Clash provider, nhưng nặng hơn nếu chạy máy yếu.
 - Subscription đổi schema sẽ làm script fail; thông báo lỗi phải chỉ rõ bước.
