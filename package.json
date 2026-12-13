@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
+    "test": "node --test \"tests/**/*.test.ts\"",
     "build": "ts-node script.ts",
     "setup": "cmd /c .\\install-singbox.bat"
   },
