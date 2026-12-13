@@ -5,6 +5,8 @@
   "scripts": {
     "test": "node --test \"tests/**/*.test.ts\"",
     "build": "ts-node script.ts",
+    "build:singbox": "ts-node build-singbox.ts",
+    "build:all": "pnpm build && pnpm build:singbox",
     "setup": "cmd /c .\\install-singbox.bat"
   },
   "keywords": [],
