@@ -15,9 +15,22 @@ const assertNoEmptyDirectDetour = (cfg: any) => {
   }
 };
 
+const assertNoDeprecatedDownloadDetour = (cfg: any) => {
+  assert.ok(Array.isArray(cfg.http_clients), 'thiếu http_clients');
+  assert.ok(
+    cfg.http_clients.some((c: any) => c.tag === 'direct'),
+    'thiếu http_clients.direct',
+  );
+  for (const rs of cfg.route.rule_set) {
+    assert.equal(rs.download_detour, undefined, `${rs.tag} còn download_detour`);
+    assert.equal(rs.http_client, 'direct', `${rs.tag} thiếu http_client`);
+  }
+};
+
 test('adblock-vpn.json cấu trúc hợp lệ', () => {
   const cfg = read('../config/sing-box/adblock-vpn.json');
   assertNoEmptyDirectDetour(cfg);
+  assertNoDeprecatedDownloadDetour(cfg);
   const tags = new Set([
     ...cfg.outbounds.map((o: any) => o.tag),
     ...cfg.endpoints.map((e: any) => e.tag),
@@ -46,6 +59,7 @@ test('adblock-vpn.json cấu trúc hợp lệ', () => {
 test('adblock-vpn-ios.json nhẹ cho Network Extension', () => {
   const cfg = read('../config/sing-box/adblock-vpn-ios.json');
   assertNoEmptyDirectDetour(cfg);
+  assertNoDeprecatedDownloadDetour(cfg);
   assert.deepEqual(cfg.endpoints, []);
   assert.equal(
     cfg.outbounds.some((o: any) => o.type === 'urltest'),
@@ -66,6 +80,7 @@ test('adblock-vpn-ios.json nhẹ cho Network Extension', () => {
 test('dns-adblock-ios.json nhẹ cho Network Extension', () => {
   const cfg = read('../config/sing-box/dns-adblock-ios.json');
   assertNoEmptyDirectDetour(cfg);
+  assertNoDeprecatedDownloadDetour(cfg);
   assert.equal(cfg.route.final, 'DIRECT');
   assert.equal(cfg.dns.final, 'dns-direct');
   assert.deepEqual(cfg.endpoints, []);
@@ -78,6 +93,7 @@ test('dns-adblock-ios.json nhẹ cho Network Extension', () => {
 test('dns-adblock.json không có VPN', () => {
   const cfg = read('../config/sing-box/dns-adblock.json');
   assertNoEmptyDirectDetour(cfg);
+  assertNoDeprecatedDownloadDetour(cfg);
   assert.equal(cfg.route.final, 'DIRECT');
   assert.equal(cfg.dns.final, 'dns-direct');
   assert.ok(!cfg.outbounds.some((o: any) => o.tag === 'VPN'));

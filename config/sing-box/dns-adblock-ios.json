@@ -1,5 +1,6 @@
 {
   "log": { "level": "info", "timestamp": true },
+  "http_clients": [{ "tag": "direct" }],
   "dns": {
     "servers": [
       { "type": "local", "tag": "dns-local" },
@@ -36,12 +37,12 @@
       {
         "type": "remote", "tag": "adblock", "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/delta7197/dns-block@master/srs/adblock-ios.srs",
-        "download_detour": "DIRECT", "update_interval": "24h"
+        "http_client": "direct", "update_interval": "24h"
       },
       {
         "type": "remote", "tag": "geosite-ads", "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-category-ads-all.srs",
-        "download_detour": "DIRECT", "update_interval": "24h"
+        "http_client": "direct", "update_interval": "24h"
       }
     ],
     "rules": [

@@ -3,6 +3,11 @@
     "level": "info",
     "timestamp": true
   },
+  "http_clients": [
+    {
+      "tag": "direct"
+    }
+  ],
   "dns": {
     "servers": [
       {
@@ -29364,7 +29369,7 @@
         "tag": "adblock",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/delta7197/dns-block@master/srs/adblock.srs",
-        "download_detour": "DIRECT",
+        "http_client": "direct",
         "update_interval": "24h"
       },
       {
@@ -29372,7 +29377,7 @@
         "tag": "geosite-ads",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-category-ads-all.srs",
-        "download_detour": "DIRECT",
+        "http_client": "direct",
         "update_interval": "24h"
       }
     ],

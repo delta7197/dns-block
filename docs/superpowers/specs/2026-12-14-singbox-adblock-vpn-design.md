@@ -245,3 +245,14 @@ Mục này thay thế các lựa chọn list ở §7.6 và số đo iOS ở §11
 **iOS (11 nguồn):** `pro.plus`, `tif.mini`, `gambling.mini`, `doh-vpn-proxy-bypass`, `nosafesearch`, `dyndns`, `hoster`, `urlshortener`, `spam-tlds-adblock`, bigdargon, `native.apple`.
 
 Đo lại (sing-box 1.13.7): desktop `.srs` 12.0 MB / 1.897M rule; iOS `.srs` 3.0 MB / 433k rule, peak **40–41 MB** — dưới ngưỡng ~50 MB của Network Extension.
+
+## 13. Chuyển sang `http_clients` (2026-12-14)
+
+`download_detour` bị deprecated ở sing-box 1.14.0 và sẽ bị xóa ở 1.16.0. Đã thay bằng:
+
+- Top-level `"http_clients": [{ "tag": "direct" }]` — **không** đặt `detour` (detour tới direct rỗng gây FATAL `detour to an empty direct outbound makes no sense`).
+- Mỗi rule-set remote dùng `"http_client": "direct"` thay `"download_detour": "DIRECT"`.
+
+Hệ quả: config yêu cầu sing-box **1.14+**; 1.13.7 báo `unknown field "http_clients"`. Máy Windows đã nâng lên 1.14.9 (winget), iOS đang dùng 1.14.
+
+Kiểm chứng: 18/18 test pass; cả 4 config `sing-box check` 1.14.9 exit 0, không còn cảnh báo deprecated; config iOS start bình thường với rule-set remote.

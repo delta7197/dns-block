@@ -28,7 +28,7 @@ Có hai profile:
 ## Yêu cầu
 
 - Node.js 22+ (đã test 24.22) và pnpm.
-- sing-box **1.13.7** hoặc **1.14.9** (đã test cả hai).
+- sing-box **1.14+** (đã test 1.14.9). Bản 1.13 không còn hỗ trợ vì config dùng `http_clients` thay cho `download_detour` đã deprecated.
 - Windows nếu dùng `pnpm setup` (cài sing-box qua winget); các lệnh còn lại chạy được trên macOS/Linux.
 
 ## Cài đặt và build
