@@ -230,3 +230,18 @@ Quyết định:
 - Thêm `srs/adblock-ios.srs`: bỏ `tif`, `gambling`, `neodevhost` (các list nặng nhất), còn 11 nguồn ~2 MB.
 - Thêm `config/sing-box/adblock-vpn-ios.json` (không endpoint, không urltest, selector `VPN` mặc định proxy đầu, không `clash_api`) và `dns-adblock-ios.json`.
 - Rule-set vẫn là remote; tải rule-set lỗi là FATAL lúc start, nên phải push `srs/adblock-ios.srs` và config lên `master` trước khi import.
+
+## 12. Chốt danh sách theo Hagezi CHEATSHEET (2026-12-14, Pro++)
+
+Mục này thay thế các lựa chọn list ở §7.6 và số đo iOS ở §11.
+
+- Chỉ dùng **một** tier Multi: nâng Pro → **Pro++**. Pro++ đã bao **đầy đủ** Fake và Pop-Up Ads, nên bỏ `fake.txt` và `popupads.txt` (không mất coverage).
+- Bỏ `social` và `nsfw` (content filter, người dùng không muốn).
+- Bù coverage bằng **native tracker**: Pro chỉ bao một phần nhóm này.
+- iOS dùng bản **Mini** cho TIF và Gambling để giữ bộ nhớ; TIF Mini mang theo toàn bộ list Fake.
+
+**Desktop (13 nguồn):** `pro.plus`, `tif`, `gambling`, `doh-vpn-proxy-bypass`, `nosafesearch`, `dyndns`, `hoster`, `urlshortener`, `spam-tlds-adblock`, neodevhost, bigdargon, `native.apple`, `native.winoffice`.
+
+**iOS (11 nguồn):** `pro.plus`, `tif.mini`, `gambling.mini`, `doh-vpn-proxy-bypass`, `nosafesearch`, `dyndns`, `hoster`, `urlshortener`, `spam-tlds-adblock`, bigdargon, `native.apple`.
+
+Đo lại (sing-box 1.13.7): desktop `.srs` 12.0 MB / 1.897M rule; iOS `.srs` 3.0 MB / 433k rule, peak **40–41 MB** — dưới ngưỡng ~50 MB của Network Extension.

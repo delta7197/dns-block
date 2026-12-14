@@ -11,30 +11,42 @@ import {
 // ✅ Convert exec to Promise for async/await usage
 const execAsync = promisify(exec);
 
+const HAGEZI =
+  'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock';
+
+// Desktop: Pro++ (đã gồm Fake + PopUp Ads), TIF full, nội dung + native tracker.
 const AdblockFilterList = [
-  'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.txt',
-  'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/fake.txt',
-  'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/popupads.txt',
-  'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.txt',
-  'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/doh-vpn-proxy-bypass.txt',
-  'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/nosafesearch.txt',
-  'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/dyndns.txt',
-  'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/hoster.txt',
-  'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/urlshortener.txt',
-  'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/spam-tlds-adblock.txt',
-  'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/gambling.txt',
-  'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/social.txt',
+  `${HAGEZI}/pro.plus.txt`,
+  `${HAGEZI}/tif.txt`,
+  `${HAGEZI}/gambling.txt`,
+  `${HAGEZI}/doh-vpn-proxy-bypass.txt`,
+  `${HAGEZI}/nosafesearch.txt`,
+  `${HAGEZI}/dyndns.txt`,
+  `${HAGEZI}/hoster.txt`,
+  `${HAGEZI}/urlshortener.txt`,
+  `${HAGEZI}/spam-tlds-adblock.txt`,
   'https://cdn.jsdelivr.net/gh/neodevpro/neodevhost@master/domain',
   'https://cdn.jsdelivr.net/gh/bigdargon/hostsVN@master/option/domain.txt',
-  // 'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/anti.piracy.txt',
-  // 'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/nsfw.txt',
-]
+  `${HAGEZI}/native.apple.txt`,
+  `${HAGEZI}/native.winoffice.txt`,
+  // `${HAGEZI}/anti.piracy.txt`,
+  // `${HAGEZI}/nsfw.txt`,
+];
 
-const IOS_EXCLUDED = [
-  /\/adblock\/tif\.txt$/,
-  /\/adblock\/gambling\.txt$/,
-  /\/neodevhost@[^/]+\/domain$/,
-]
+// iOS: cùng tier, dùng bản Mini cho TIF/Gambling để vừa giới hạn bộ nhớ.
+const IosAdblockFilterList = [
+  `${HAGEZI}/pro.plus.txt`,
+  `${HAGEZI}/tif.mini.txt`,
+  `${HAGEZI}/gambling.mini.txt`,
+  `${HAGEZI}/doh-vpn-proxy-bypass.txt`,
+  `${HAGEZI}/nosafesearch.txt`,
+  `${HAGEZI}/dyndns.txt`,
+  `${HAGEZI}/hoster.txt`,
+  `${HAGEZI}/urlshortener.txt`,
+  `${HAGEZI}/spam-tlds-adblock.txt`,
+  'https://cdn.jsdelivr.net/gh/bigdargon/hostsVN@master/option/domain.txt',
+  `${HAGEZI}/native.apple.txt`,
+];
 
 /**
  * Fetch data from multiple .txt URLs concurrently (parallel execution)
@@ -104,7 +116,7 @@ async function convertToSRS(inputFile: string, outputFile: string, type: string 
 
 // 🚀 Main execution
 async function main() {
-  const linkList = [...AdblockFilterList];
+  const linkList = [...new Set([...AdblockFilterList, ...IosAdblockFilterList])];
 
   // 📁 Path configuration
   const TXT_FILE = 'adblock.txt';
@@ -129,11 +141,14 @@ async function main() {
     assertNoFetchErrors(errorItems);
     assertSourceBodies(successItems.map(({ url, data }) => ({ url, data })));
 
-    // 2️⃣ Merge, clean & deduplicate lines
+    // 2️⃣ Merge, clean & deduplicate lines (desktop)
+    const desktopUrls = new Set(AdblockFilterList);
+    const desktopItems = successItems.filter((item) => desktopUrls.has(item.url));
     const { lines: uniqueLines, total: originalCount, duplicates: removedDuplicates } =
-      mergeRuleLists(successItems.map((item) => item.data ?? ''));
+      mergeRuleLists(desktopItems.map((item) => item.data ?? ''));
 
-    console.log(`\n📦 Total original lines: ${originalCount}`);
+    console.log(`\n🖥️  Desktop: ${desktopItems.length} nguồn`);
+    console.log(`📦 Total original lines: ${originalCount}`);
     console.log(`🗑️ Duplicates removed: ${removedDuplicates}`);
     console.log(`✨ Unique lines remaining: ${uniqueLines.length}`);
 
@@ -144,13 +159,12 @@ async function main() {
     // 4️⃣ 🎯 Convert to .srs using sing-box CLI
     await convertToSRS(TXT_FILE, SRS_FILE, RULE_TYPE);
 
-    // 5️⃣ iOS lite: bỏ các list nặng nhất để vừa giới hạn bộ nhớ Network Extension
-    const iosItems = successItems.filter(
-      (item) => !IOS_EXCLUDED.some((pattern) => pattern.test(item.url)),
-    );
+    // 5️⃣ iOS: cùng tier Pro++, dùng TIF/Gambling Mini để vừa giới hạn bộ nhớ
+    const iosUrls = new Set(IosAdblockFilterList);
+    const iosItems = successItems.filter((item) => iosUrls.has(item.url));
     const ios = mergeRuleLists(iosItems.map((item) => item.data ?? ''));
     console.log(
-      `\n📱 iOS lite: ${ios.lines.length} dòng từ ${iosItems.length} nguồn`,
+      `\n📱 iOS: ${ios.lines.length} dòng từ ${iosItems.length} nguồn`,
     );
     writeFileSync(IOS_TXT_FILE, ios.lines.join('\n'), 'utf-8');
     await convertToSRS(IOS_TXT_FILE, IOS_SRS_FILE, RULE_TYPE);
